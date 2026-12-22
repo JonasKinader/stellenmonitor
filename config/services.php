@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'arbeitsagentur' => [
+        'url' => env('ARBEITSAGENTUR_URL'),
+        'key' => env('ARBEITSAGENTUR_KEY'),
+    ],
+
 ];
