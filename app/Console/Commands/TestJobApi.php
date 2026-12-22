@@ -2,6 +2,9 @@
 
 namespace App\Console\Commands;
 
+namespace App\Console\Commands;
+
+use App\Models\JobListing;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
@@ -19,7 +22,7 @@ class TestJobApi extends Command
                 'was' => $this->argument('was'),
                 'wo' => $this->argument('wo'),
                 'umkreis' => 50,
-                'size' => 10,
+                'size' => 50,
             ]);
 
         if ($response->failed()) {
@@ -30,13 +33,31 @@ class TestJobApi extends Command
         $this->info('Treffer gesamt: ' . $response->json('maxErgebnisse'));
 
         $jobs = $response->json('ergebnisliste', []);
-        $this->info('Anzahl Stellen: ' . count($jobs));
+        $neu = 0;
 
         foreach ($jobs as $job) {
-            $this->line($job['stellenangebotsTitel'] ?? '?');
+            $adresse = $job['stellenlokationen'][0]['adresse'] ?? [];
+
+            $listing = JobListing::updateOrCreate(
+                ['source' => 'arbeitsagentur', 'external_id' => $job['referenznummer']],
+                [
+                    'title' => $job['stellenangebotsTitel'] ?? 'ohne Titel',
+                    'company' => $job['firma'] ?? null,
+                    'city' => $adresse['ort'] ?? null,
+                    'postal_code' => $adresse['plz'] ?? null,
+                    'distance_km' => $job['entfernung'] ?? null,
+                    'remote' => $job['homeofficemoeglich'] ?? false,
+                    'url' => 'https://www.arbeitsagentur.de/jobsuche/jobdetail/' . $job['referenznummer'],
+                    'published_at' => $job['datumErsteVeroeffentlichung'] ?? null,
+                ]
+            );
+
+            if ($listing->wasRecentlyCreated) {
+                $neu++;
+            }
         }
 
-        dd($jobs[0] ?? 'keine Treffer');
+        $this->info(count($jobs) . ' Stellen geprüft, davon ' . $neu . ' neu.');
 
         return self::SUCCESS;
     }
