@@ -11,7 +11,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->tag([
+            \App\JobSources\ArbeitsagenturSource::class,
+        ], 'job-sources');
     }
 
     /**
