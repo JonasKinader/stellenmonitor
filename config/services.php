@@ -40,4 +40,9 @@ return [
         'key' => env('ARBEITSAGENTUR_KEY'),
     ],
 
+    'arbeitnow' => [
+        'url' => env('ARBEITNOW_URL'),
+        'max_pages' => env('ARBEITNOW_MAX_PAGES'),
+    ],
+
 ];

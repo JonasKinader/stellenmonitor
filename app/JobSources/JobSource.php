@@ -4,9 +4,9 @@ namespace App\JobSources;
 
 interface JobSource
 {
-    /** Kurzer Name, landet in der Spalte "source" */
+    /** Short name, stored in the "source" column */
     public function name(): string;
 
     /** @return FoundJob[] */
-    public function search(string $was, string $wo, int $umkreis): array;
+    public function search(string $keyword, string $location, int $radius): array;
 }

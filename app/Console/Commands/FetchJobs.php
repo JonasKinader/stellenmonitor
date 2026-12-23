@@ -9,8 +9,8 @@ use Throwable;
 
 class FetchJobs extends Command
 {
-    protected $signature = 'jobs:fetch {was=Softwareentwickler} {wo=73463} {--umkreis=50}';
-    protected $description = 'Holt Stellen von allen Plattformen und speichert neue';
+    protected $signature = 'jobs:fetch {keyword=Softwareentwickler} {location=73463} {--radius=50}';
+    protected $description = 'Fetch jobs from all platforms and store new ones';
 
     public function handle(): int
     {
@@ -18,16 +18,16 @@ class FetchJobs extends Command
         foreach (app()->tagged('job-sources') as $source) {
             try {
                 $jobs = $source->search(
-                    $this->argument('was'),
-                    $this->argument('wo'),
-                    (int) $this->option('umkreis'),
+                    $this->argument('keyword'),
+                    $this->argument('location'),
+                    (int) $this->option('radius'),
                 );
             } catch (Throwable $e) {
                 $this->error($source->name() . ': ' . $e->getMessage());
-                continue; // eine Plattform kaputt? Die anderen laufen weiter
+                continue; // one platform failing should not stop the others
             }
 
-            $neu = 0;
+            $newCount = 0;
 
             foreach ($jobs as $job) {
                 $listing = JobListing::updateOrCreate(
@@ -45,11 +45,11 @@ class FetchJobs extends Command
                 );
 
                 if ($listing->wasRecentlyCreated) {
-                    $neu++;
+                    $newCount++;
                 }
             }
 
-            $this->info($source->name() . ': ' . count($jobs) . ' geprüft, ' . $neu . ' neu');
+            $this->info($source->name() . ': ' . count($jobs) . ' checked, ' . $newCount . ' new');
         }
 
         return self::SUCCESS;

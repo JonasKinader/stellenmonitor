@@ -13,6 +13,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->tag([
             \App\JobSources\ArbeitsagenturSource::class,
+            \App\JobSources\ArbeitnowSource::class,
         ], 'job-sources');
     }
 
