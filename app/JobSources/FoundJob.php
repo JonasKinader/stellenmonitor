@@ -1,6 +1,7 @@
 <?php
 
 namespace App\JobSources;
+use App\Enums\WorkMode;
 
 final readonly class FoundJob
 {
@@ -11,7 +12,7 @@ final readonly class FoundJob
         public ?string $city = null,
         public ?string $postalCode = null,
         public ?int $distanceKm = null,
-        public bool $remote = false,
+        public WorkMode $workMode = WorkMode::OnSite,
         public ?string $url = null,
         public ?string $publishedAt = null,
     ) {}

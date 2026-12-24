@@ -2,6 +2,7 @@
 
 namespace App\JobSources;
 
+use App\Enums\WorkMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -56,12 +57,15 @@ class ArbeitnowSource implements JobSource
 
     private function toFoundJob(array $job): FoundJob
     {
+        $title = $job['title'] ?? 'Untitled';
+        $fallback = ($job['remote'] ?? false) ? WorkMode::Remote : WorkMode::OnSite;
+
         return new FoundJob(
             externalId: $job['slug'],
-            title: $job['title'] ?? 'Untitled',
+            title: $title,
             company: $job['company_name'] ?? null,
             city: $job['location'] ?? null,
-            remote: (bool) ($job['remote'] ?? false),
+            workMode: WorkMode::detect($title, $fallback),
             url: $job['url'] ?? null,
             publishedAt: isset($job['created_at'])
                 ? Carbon::createFromTimestamp($job['created_at'])->toDateString()

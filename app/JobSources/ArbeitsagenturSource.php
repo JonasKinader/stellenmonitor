@@ -4,6 +4,7 @@ namespace App\JobSources;
 
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use App\Enums\WorkMode;
 
 class ArbeitsagenturSource implements JobSource
 {
@@ -37,15 +38,18 @@ class ArbeitsagenturSource implements JobSource
     private function toFoundJob(array $job): FoundJob
     {
         $address = $job['stellenlokationen'][0]['adresse'] ?? [];
+        $title = $job['stellenangebotsTitel'] ?? 'Untitled';
+
+        $fallback = ($job['homeofficemoeglich'] ?? false) ? WorkMode::HomeOffice : WorkMode::OnSite;
 
         return new FoundJob(
             externalId: $job['referenznummer'],
-            title: $job['stellenangebotsTitel'] ?? 'Untitled',
+            title: $title,
             company: $job['firma'] ?? null,
             city: $address['ort'] ?? null,
             postalCode: $address['plz'] ?? null,
             distanceKm: $job['entfernung'] ?? null,
-            remote: $job['homeofficemoeglich'] ?? false,
+            workMode: WorkMode::detect($title, $fallback),
             url: 'https://www.arbeitsagentur.de/jobsuche/jobdetail/' . $job['referenznummer'],
             publishedAt: $job['datumErsteVeroeffentlichung'] ?? null,
         );

@@ -38,7 +38,7 @@ class FetchJobs extends Command
                         'city' => $job->city,
                         'postal_code' => $job->postalCode,
                         'distance_km' => $job->distanceKm,
-                        'remote' => $job->remote,
+                        'work_mode' => $job->workMode,
                         'url' => $job->url,
                         'published_at' => $job->publishedAt,
                     ]

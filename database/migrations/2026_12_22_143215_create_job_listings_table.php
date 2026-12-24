@@ -17,10 +17,10 @@ return new class extends Migration
             $table->string('city')->nullable();
             $table->string('postal_code', 10)->nullable();
             $table->unsignedInteger('distance_km')->nullable();
-            $table->boolean('remote')->default(false);
+            $table->string('work_mode')->default('on_site');
             $table->string('url')->nullable();
             $table->date('published_at')->nullable();
-            $table->string('status')->default('neu');
+            $table->string('status')->default('new');
             $table->timestamps();
 
             $table->unique(['source', 'external_id']);
