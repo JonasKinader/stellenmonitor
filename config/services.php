@@ -38,11 +38,15 @@ return [
     'arbeitsagentur' => [
         'url' => env('ARBEITSAGENTUR_URL'),
         'key' => env('ARBEITSAGENTUR_KEY'),
+        'name' => 'Bundesagentur für Arbeit',
+        'website' => 'https://www.arbeitsagentur.de/jobsuche/',
     ],
 
     'arbeitnow' => [
         'url' => env('ARBEITNOW_URL'),
         'max_pages' => env('ARBEITNOW_MAX_PAGES'),
+        'name' => 'Arbeitnow',
+        'website' => 'https://www.arbeitnow.com',
     ],
 
 ];

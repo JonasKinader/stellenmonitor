@@ -28,8 +28,20 @@ class JobListingController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        $counts = JobListing::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $selected = $request->filled('job')
+            ? JobListing::find($request->job)
+            : $jobs->first();
+
         return view('jobs.index', [
             'jobs' => $jobs,
+            'counts' => $counts,
+            'total' => $counts->sum(),
+            'selected' => $selected,
             'statuses' => JobStatus::cases(),
             'sources' => JobListing::query()->distinct()->pluck('source'),
             'workModes' => WorkMode::cases(),

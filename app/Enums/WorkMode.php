@@ -24,10 +24,10 @@ enum WorkMode: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::OnSite => 'bg-gray-100 text-gray-700',
-            self::Hybrid => 'bg-yellow-100 text-yellow-800',
-            self::Remote => 'bg-green-100 text-green-800',
-            self::HomeOffice => 'bg-blue-100 text-blue-800',
+            self::OnSite => 'bg-slate-800 text-slate-300',
+            self::Hybrid => 'bg-amber-400/15 text-amber-300',
+            self::Remote => 'bg-emerald-400/15 text-emerald-300',
+            self::HomeOffice => 'bg-sky-400/15 text-sky-300',
         };
     }
 
