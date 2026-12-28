@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+foreach (config('jobsearch.times') as $time) {
+    Schedule::command('jobs:fetch-all')
+        ->dailyAt($time)
+        ->timezone('Europe/Berlin')
+        ->withoutOverlapping();
+}

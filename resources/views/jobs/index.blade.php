@@ -27,6 +27,12 @@
                 <button class="rounded-lg bg-indigo-500 hover:bg-indigo-400 px-4 py-2 text-sm font-semibold text-white">Suchen</button>
             </form>
 
+            {{-- Fetch new jobs from all sources --}}
+            <form method="POST" action="{{ route('jobs.refresh') }}">
+                @csrf
+                <flux:button type="submit" icon="arrow-path">Neu abrufen</flux:button>
+            </form>
+
             {{-- Source filter --}}
             <flux:dropdown>
                 <flux:button icon:trailing="chevron-down">
@@ -64,6 +70,12 @@
             </flux:dropdown>
         </div>
     </header>
+
+    @if (session('status'))
+        <div class="mb-4 rounded-lg border border-indigo-400/40 bg-indigo-400/10 px-4 py-2 text-sm text-indigo-200">
+            {{ session('status') }}
+        </div>
+    @endif
 
     {{-- Tabs by status --}}
     <nav class="flex gap-6 border-b border-night-800 mb-5 text-sm">

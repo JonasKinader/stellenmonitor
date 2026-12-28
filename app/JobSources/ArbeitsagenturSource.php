@@ -23,6 +23,7 @@ class ArbeitsagenturSource implements JobSource
                 'wo' => $location,
                 'umkreis' => $radius,
                 'size' => 50,
+                'angebotsart' => 1, // 1 = job, 4 = apprenticeship
             ]);
 
         if ($response->failed()) {

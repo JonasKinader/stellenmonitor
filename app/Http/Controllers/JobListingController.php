@@ -7,6 +7,7 @@ use App\Enums\WorkMode;
 use App\Models\JobListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -57,5 +58,13 @@ class JobListingController extends Controller
         $jobListing->update($validated);
 
         return back();
+    }
+
+    public function refresh(): RedirectResponse
+    {
+        // Runs after the response is sent, so the page does not wait for all searches
+        dispatch(fn () => Artisan::call('jobs:fetch-all'))->afterResponse();
+
+        return back()->with('status', 'Abruf läuft. Lade die Seite in etwa einer Minute neu.');
     }
 }
