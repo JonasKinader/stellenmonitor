@@ -1,4 +1,5 @@
 @use('App\Enums\WorkMode')
+@use('Illuminate\Support\Carbon')
 <!DOCTYPE html>
 <html lang="de" class="dark bg-night-950 [color-scheme:dark]">
 <head>
@@ -12,7 +13,14 @@
 
     {{-- Header --}}
     <header class="flex flex-wrap items-center gap-4 mb-6">
-        <h1 class="mr-auto text-2xl font-bold text-white">Stellenmonitor</h1>
+        <div class="mr-auto">
+            <h1 class="text-2xl font-bold text-white">Stellenmonitor</h1>
+            @if ($lastFetch)
+                <p class="text-xs text-slate-400">
+                    Letzter Abruf: {{ Carbon::parse($lastFetch['at'])->timezone('Europe/Berlin')->format('d.m. H:i') }} · {{ $lastFetch['new'] }} neu
+                </p>
+            @endif
+        </div>
 
         <div class="flex flex-wrap items-center gap-2">
             {{-- Text search: keeps the other filters as hidden fields --}}
@@ -20,6 +28,7 @@
                 <input type="hidden" name="status" value="{{ request('status') }}">
                 <input type="hidden" name="source" value="{{ request('source') }}">
                 <input type="hidden" name="work_mode" value="{{ request('work_mode') }}">
+                <input type="hidden" name="junior" value="{{ request('junior') }}">
 
                 <input name="q" value="{{ request('q') }}" placeholder="Titel oder Firma"
                        class="w-56 rounded-lg bg-night-900 border border-night-700 px-3 py-2 text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-400">
@@ -79,12 +88,16 @@
 
     {{-- Tabs by status --}}
     <nav class="flex gap-6 border-b border-night-800 mb-5 text-sm">
-        <a href="{{ request()->fullUrlWithQuery(['status' => null, 'job' => null, 'page' => null]) }}"
-           class="pb-3 -mb-px border-b-2 {{ request('status') ? 'border-transparent text-slate-400 hover:text-white' : 'border-indigo-400 text-white font-semibold' }}">
+        <a href="{{ request()->fullUrlWithQuery(['status' => null, 'junior' => null, 'job' => null, 'page' => null]) }}"
+           class="pb-3 -mb-px border-b-2 {{ request('status') || request('junior') ? 'border-transparent text-slate-400 hover:text-white' : 'border-indigo-400 text-white font-semibold' }}">
             Alle <span class="text-slate-500">{{ $total }}</span>
         </a>
+        <a href="{{ request()->fullUrlWithQuery(['junior' => 1, 'status' => null, 'job' => null, 'page' => null]) }}"
+           class="pb-3 -mb-px border-b-2 {{ request('junior') ? 'border-emerald-400 text-white font-semibold' : 'border-transparent text-emerald-300/80 hover:text-white' }}">
+            Junior <span class="text-slate-500">{{ $juniorCount }}</span>
+        </a>
         @foreach ($statuses as $status)
-            <a href="{{ request()->fullUrlWithQuery(['status' => $status->value, 'job' => null, 'page' => null]) }}"
+            <a href="{{ request()->fullUrlWithQuery(['status' => $status->value, 'junior' => null, 'job' => null, 'page' => null]) }}"
                class="pb-3 -mb-px border-b-2 {{ request('status') === $status->value ? 'border-indigo-400 text-white font-semibold' : 'border-transparent text-slate-400 hover:text-white' }}">
                 {{ $status->label() }} <span class="text-slate-500">{{ $counts[$status->value] ?? 0 }}</span>
             </a>
@@ -110,6 +123,9 @@
                         </p>
                     </div>
                     <div class="text-right shrink-0">
+                        @if (Str::contains($job->title, 'junior', ignoreCase: true))
+                            <span class="inline-block rounded-md bg-emerald-400/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">Junior</span>
+                        @endif
                         <span class="inline-block rounded-md px-2 py-0.5 text-[11px] font-medium {{ $job->status->badgeClasses() }}">
                             {{ $job->status->label() }}
                         </span>

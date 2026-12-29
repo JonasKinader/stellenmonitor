@@ -1,58 +1,199 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Stellenmonitor
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A self-hosted job monitor built with Laravel. It searches several job platforms on a schedule, stores every job once (no duplicates) and shows them in a dark list + detail view where you can track your applications. New jobs are sent to Telegram.
 
-## About Laravel
+> 🇩🇪 Deutsche Kurzfassung weiter unten.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Job list with detail view](docs/screenshots/overview.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Multiple job platforms** behind one interface (`JobSource`), currently:
+  - [Bundesagentur für Arbeit](https://www.arbeitsagentur.de/jobsuche/) (search by keyword, location and radius)
+  - [Arbeitnow](https://www.arbeitnow.com) (filtered locally by keyword)
+- **No duplicates:** every job is stored once per platform (`updateOrCreate` on source + external id)
+- **Scheduled search:** all keywords run automatically at configurable times (default 07:00 and 12:00)
+- **"Neu abrufen" button** to fetch new jobs right away; the search runs after the response, so the page does not wait
+- **Status tracking:** new → interesting → applied → answer, shown as tabs with counts and as progress steps
+- **Junior tab and badge:** jobs with "Junior" in the title are easy to spot
+- **Work mode detection:** on site, hybrid, home office or remote
+- **Filters:** text search, platform and work mode
+- **Telegram notification** with the new jobs after every fetch
+- **Last fetch info** in the header, so you can see that the scheduler is running
 
-## Learning Laravel
+| Detail view | Junior tab |
+| --- | --- |
+| ![Detail view](docs/screenshots/detail.png) | ![Junior tab](docs/screenshots/junior.png) |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+<sub>Screenshots show sample data.</sub>
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Example Telegram message after a fetch:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+```
+3 neue Stellen gefunden:
 
-## Agentic Development
+• Junior Softwareentwickler PHP / Laravel (m/w/d) (Nordlicht Software GmbH)
+• Junior Developer Web (m/w/d) (Pixelwerk Agentur)
+• Softwareentwickler Backend (m/w/d) (Datenfluss Systems GmbH)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+http://stellenmonitor.test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Tech stack
 
-## Contributing
+- PHP 8.4, Laravel 13
+- SQLite
+- Blade, Tailwind CSS 4, Livewire Flux (dropdowns), Vite
+- Laravel Scheduler
+- Docker (planned for the home server: web + scheduler container)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## How it works
 
-## Code of Conduct
+```
+Scheduler / button
+      │
+      ▼
+jobs:fetch-all ──► jobs:fetch {keyword} ──► every JobSource
+                                               ├─ ArbeitsagenturSource
+                                               └─ ArbeitnowSource
+                                                       │
+                                                       ▼
+                                          FoundJob (DTO) ──► job_listings (SQLite)
+                                                       │
+                                                       ▼
+                                             Telegram: "3 new jobs"
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Each platform is one class that implements `App\JobSources\JobSource`:
 
-## Security Vulnerabilities
+```php
+interface JobSource
+{
+    public function name(): string;
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+    /** @return FoundJob[] */
+    public function search(string $keyword, string $location, int $radius): array;
+}
+```
 
-## License
+All sources are tagged `job-sources` in the `AppServiceProvider`, so adding a new platform means writing one class and registering it. Nothing else changes.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Local setup
+
+Requirements: PHP 8.4, Composer, Node.js (or [Laravel Herd](https://herd.laravel.com)).
+
+```bash
+git clone https://github.com/JonasKinader/stellenmonitor.git
+cd stellenmonitor
+
+composer install
+npm install
+
+cp .env.example .env
+php artisan key:generate
+
+touch database/database.sqlite
+php artisan migrate
+```
+
+Fill in the values in `.env` (see [Configuration](#configuration)), then:
+
+```bash
+npm run dev             # CSS/JS with hot reload
+php artisan serve       # or use Herd: http://stellenmonitor.test
+php artisan jobs:fetch-all
+```
+
+## Configuration
+
+All settings live in `.env`:
+
+| Variable | Example | Meaning |
+| --- | --- | --- |
+| `JOB_SEARCH_KEYWORDS` | `"Softwareentwickler,Junior Developer"` | Comma separated, every keyword is one search. Use quotes if a keyword has spaces. |
+| `JOB_SEARCH_LOCATION` | `73463` | Postal code or city |
+| `JOB_SEARCH_RADIUS` | `50` | Radius in km (Bundesagentur only) |
+| `JOB_SEARCH_TIMES` | `07:00,12:00` | When the scheduler runs (Europe/Berlin) |
+| `ARBEITSAGENTUR_URL` / `ARBEITSAGENTUR_KEY` | see [Job platforms](#job-platforms) | Bundesagentur API |
+| `ARBEITNOW_URL` / `ARBEITNOW_MAX_PAGES` | see [Job platforms](#job-platforms), `3` | Arbeitnow API, number of pages to load |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | | Optional. Empty = no notification |
+
+### Job platforms
+
+The API addresses are not part of the repository, so you add them to your `.env` yourself:
+
+```
+ARBEITSAGENTUR_URL=https://rest.arbeitsagentur.de/jobboerse/jobsuche-service
+ARBEITSAGENTUR_KEY=jobboerse-jobsuche
+
+ARBEITNOW_URL=https://www.arbeitnow.com/api/job-board-api
+ARBEITNOW_MAX_PAGES=3
+```
+
+- **Bundesagentur für Arbeit:** the key `jobboerse-jobsuche` is the public key that the official job search website uses as well. Only version `v6` of the API answers, older versions return `403`.
+- **Arbeitnow:** no key needed. The API has no search, so the app loads the newest jobs page by page and filters them by keyword itself. `ARBEITNOW_MAX_PAGES` limits how many pages are loaded per keyword.
+
+### Telegram
+
+1. Open [@BotFather](https://t.me/BotFather) in Telegram, send `/newbot` and copy the token.
+2. Send any message to your new bot.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `chat.id`.
+4. Put both values into `.env`.
+
+## Commands
+
+```bash
+php artisan jobs:fetch-all                        # all configured keywords
+php artisan jobs:fetch "Laravel" 73463 --radius=30  # one single search
+php artisan schedule:list                         # show planned runs
+php artisan schedule:work                         # run the scheduler locally
+```
+
+## Docker
+
+> 🚧 Work in progress
+
+The goal is two containers from one image ([serversideup/php](https://serversideup.net/open-source/docker-php/) with Nginx):
+
+- **web**: the website on port `8080`, runs migrations on start
+- **scheduler**: `php artisan schedule:work`
+
+The SQLite database is stored in a Docker volume, so jobs and status survive updates.
+
+```bash
+cp .env.docker.example .env.docker   # fill in APP_KEY and the other values
+docker compose up -d --build
+```
+
+Then open http://localhost:8080.
+
+## Data sources and notes
+
+- The Bundesagentur für Arbeit API is not officially documented. It is used the same way as the public job search website. Use it responsibly.
+- Arbeitnow asks for a link back to their site. Every job from Arbeitnow links to the original posting and to arbeitnow.com.
+- Platforms without a public API (StepStone, Indeed, LinkedIn) are intentionally not included, because scraping is against their terms.
+- This project is not affiliated with any of the platforms.
+
+## Roadmap
+
+- [x] Multiple job platforms
+- [x] Web UI with status tracking
+- [x] Scheduler and refresh button
+- [x] Telegram notification
+- [ ] Docker setup for the home server
+- [ ] Feature tests
+- [ ] Notes per job
+- [ ] Hide companies (e.g. recruiting agencies)
+- [ ] More platforms (e.g. Adzuna)
+
+---
+
+## 🇩🇪 Deutsch
+
+Ein selbst gehosteter Stellenmonitor mit Laravel. Er durchsucht mehrere Jobbörsen nach einem Zeitplan, speichert jede Stelle nur einmal und zeigt alles in einer dunklen Listen- und Detailansicht, in der man den Bewerbungsstatus pflegt. Neue Stellen kommen per Telegram aufs Handy.
+
+**Funktionen:** Bundesagentur für Arbeit und Arbeitnow über ein gemeinsames Interface, keine Duplikate, automatische Suche zu festen Uhrzeiten, „Neu abrufen“-Knopf, Status mit Reitern und Verlauf, eigener Junior-Reiter, Erkennung von Remote/Hybrid/Vor Ort, Filter, Telegram-Benachrichtigung.
+
+**Lokal starten:** siehe [Local setup](#local-setup). Alle Einstellungen stehen in der `.env`, siehe [Configuration](#configuration).
+
+**Docker:** in Arbeit, Ziel ist der eigene Homeserver mit einem Web- und einem Scheduler-Container.

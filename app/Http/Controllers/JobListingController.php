@@ -8,6 +8,7 @@ use App\Models\JobListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -25,6 +26,7 @@ class JobListingController extends Controller
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status))
             ->when($request->filled('source'), fn ($query) => $query->where('source', $request->source))
             ->when($request->filled('work_mode'), fn ($query) => $query->where('work_mode', $request->work_mode))
+            ->when($request->boolean('junior'), fn ($query) => $query->where('title', 'like', '%junior%'))
             ->orderByDesc('published_at')
             ->paginate(25)
             ->withQueryString();
@@ -46,6 +48,8 @@ class JobListingController extends Controller
             'statuses' => JobStatus::cases(),
             'sources' => JobListing::query()->distinct()->pluck('source'),
             'workModes' => WorkMode::cases(),
+            'juniorCount' => JobListing::query()->where('title', 'like', '%junior%')->count(),
+            'lastFetch' => Cache::get('jobs.last_fetch'),
         ]);
     }
 
